@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free VPN Switcher</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">🛡️</span>
+        <span class="logo-text">VPN Switcher</span>
+      </div>
+      <span id="statusBadge" class="badge badge-off">OFFLINE</span>
+    </header>
+
+    <!-- Main status card -->
+    <section class="status-card" id="statusCard">
+      <div class="status-row">
+        <div class="status-label">Status</div>
+        <label class="switch" title="Toggle VPN">
+          <input type="checkbox" id="toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="status-row">
+        <div class="status-label">Current Country</div>
+        <div id="currentCountry" class="status-value">—</div>
+      </div>
+      <div class="status-row">
+        <div class="status-label">Your IP</div>
+        <div id="currentIP" class="status-value">—</div>
+      </div>
+      <div class="status-row">
+        <div class="status-label">Session</div>
+        <div id="sessionTime" class="status-value">—</div>
+      </div>
+    </section>
+
+    <!-- Country selector -->
+    <section class="country-section">
+      <h2 class="section-title">Select Country</h2>
+      <div id="countryList" class="country-list">
+        <!-- Populated by popup.js -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>Phase 1 · Demo proxies</span>
+      <button id="refreshIP" class="link-btn">Refresh IP</button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

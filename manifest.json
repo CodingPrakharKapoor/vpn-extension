@@ -1,13 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Free VPN Switcher",
-  "version": "0.1.0",
-  "description": "Free browser VPN/proxy switcher with country selection. Phase 1: core toggle + 3 countries.",
+  "version": "0.2.0",
+  "description": "Free browser VPN/proxy switcher with 11 countries across 6 continents. Phase 2: cross-browser (Chrome/Edge/Brave/Firefox).",
+
   "permissions": ["proxy", "storage", "alarms"],
   "host_permissions": [
     "https://ipinfo.io/*",
-    "https://api.ipify.org/*"
+    "https://api.ipify.org/*",
+    "https://ipapi.co/*"
   ],
+
   "action": {
     "default_popup": "popup.html",
     "default_title": "Free VPN Switcher",
@@ -22,7 +25,16 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vpn-switcher@codingprakharkapoor",
+      "strict_min_version": "115.0"
+    }
   }
 }

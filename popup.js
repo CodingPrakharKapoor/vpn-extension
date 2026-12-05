@@ -1,4 +1,7 @@
-// Free VPN Switcher - Popup Logic (Phase 1)
+// Free VPN Switcher - Popup Logic (Phase 2)
+// Cross-browser: works on Chrome/Edge/Brave (chrome.*) and Firefox (browser.*).
+
+const api = typeof browser !== "undefined" ? browser : chrome;
 
 const el = {
   toggle: document.getElementById("toggle"),
@@ -8,41 +11,109 @@ const el = {
   currentIP: document.getElementById("currentIP"),
   sessionTime: document.getElementById("sessionTime"),
   countryList: document.getElementById("countryList"),
-  refreshIP: document.getElementById("refreshIP")
+  refreshIP: document.getElementById("refreshIP"),
+  browserInfo: document.getElementById("browserInfo"),
+  countrySearch: document.getElementById("countrySearch")
 };
 
 let countries = [];
+let continentOrder = [];
+let currentState = { enabled: false, countryCode: null, connectedAt: null };
 let sessionInterval = null;
 
-// Send a message to the service worker (Promise-based)
+// Promise-based sendMessage (Chromium uses callbacks; Firefox uses Promises)
 function sendMessage(msg) {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage(msg, (response) => resolve(response || {}));
+    const res = api.runtime.sendMessage(msg, (response) => {
+      // Chromium: callback fires; Firefox: callback may be undefined but Promise returned
+      if (chrome.runtime.lastError || (response === undefined)) {
+        // Try Promise-style for Firefox
+        resolve({});
+        return;
+      }
+      resolve(response || {});
+    });
+    // Firefox path: sendMessage returns a Promise
+    if (res && typeof res.then === "function") {
+      res.then(resolve, () => resolve({}));
+    }
   });
 }
 
-// Render the country list
-function renderCountries(activeCode) {
+// Escape HTML to prevent injection from country names (defensive)
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Group countries by continent in the specified order
+function groupByContinent(list) {
+  const groups = {};
+  list.forEach((c) => {
+    if (!groups[c.continent]) groups[c.continent] = [];
+    groups[c.continent].push(c);
+  });
+  return continentOrder
+    .filter((name) => groups[name] && groups[name].length)
+    .map((name) => ({ continent: name, countries: groups[name] }));
+}
+
+// Render the country list (with search filter)
+function renderCountries(activeCode, query = "") {
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? countries.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.city.toLowerCase().includes(q) ||
+          c.continent.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q)
+      )
+    : countries;
+
   el.countryList.innerHTML = "";
-  countries.forEach((c) => {
-    const item = document.createElement("div");
-    item.className = "country-item" + (c.code === activeCode ? " active" : "");
-    item.dataset.code = c.code;
-    item.innerHTML = `
-      <span class="country-flag">${c.flag}</span>
-      <div class="country-info">
-        <span class="country-name">${c.name}</span>
-        <span class="country-meta">${c.city} · ${c.continent}</span>
-      </div>
-      <span class="country-check">✓</span>
-    `;
-    item.addEventListener("click", () => onCountryClick(c.code));
-    el.countryList.appendChild(item);
+
+  if (filtered.length === 0) {
+    el.countryList.innerHTML = '<div class="empty-state">No countries match your search.</div>';
+    return;
+  }
+
+  const groups = groupByContinent(filtered);
+  groups.forEach((group) => {
+    const groupEl = document.createElement("div");
+    groupEl.className = "continent-group";
+
+    const header = document.createElement("div");
+    header.className = "continent-header";
+    header.textContent = `${group.continent} (${group.countries.length})`;
+    groupEl.appendChild(header);
+
+    group.countries.forEach((c) => {
+      const item = document.createElement("div");
+      item.className = "country-item" + (c.code === activeCode ? " active" : "");
+      item.dataset.code = c.code;
+      item.innerHTML = `
+        <span class="country-flag">${c.flag}</span>
+        <div class="country-info">
+          <span class="country-name">${escapeHtml(c.name)}</span>
+          <span class="country-meta">${escapeHtml(c.city)} · ${escapeHtml(c.continent)}</span>
+        </div>
+        <span class="country-check">✓</span>
+      `;
+      item.addEventListener("click", () => onCountryClick(c.code));
+      groupEl.appendChild(item);
+    });
+
+    el.countryList.appendChild(groupEl);
   });
 }
 
 // Render the current state into the UI
 function renderState(state) {
+  currentState = state || currentState;
   el.toggle.checked = !!state.enabled;
   if (state.enabled) {
     el.statusBadge.textContent = "CONNECTED";
@@ -59,10 +130,9 @@ function renderState(state) {
   const country = countries.find((c) => c.code === state.countryCode);
   el.currentCountry.textContent = country ? `${country.flag} ${country.name}` : "—";
 
-  // re-render country list to update active highlight
-  renderCountries(state.countryCode);
+  const query = el.countrySearch ? el.countrySearch.value : "";
+  renderCountries(state.countryCode, query);
 
-  // session timer
   if (state.enabled && state.connectedAt) {
     startSessionTimer(state.connectedAt);
   } else {
@@ -71,7 +141,7 @@ function renderState(state) {
   }
 }
 
-// Click handler: toggle VPN on/off
+// Toggle VPN on/off
 async function onToggle() {
   el.statusCard.classList.add("loading");
   const res = await sendMessage({ type: "TOGGLE_VPN" });
@@ -80,7 +150,7 @@ async function onToggle() {
   refreshIP();
 }
 
-// Click handler: select a country (auto-connects)
+// Select a country (auto-connects)
 async function onCountryClick(code) {
   el.statusCard.classList.add("loading");
   const res = await sendMessage({ type: "SELECT_COUNTRY", countryCode: code });
@@ -96,7 +166,7 @@ async function refreshIP() {
   el.currentIP.textContent = res.ip || "unavailable";
 }
 
-// Session timer (mm:ss since connect)
+// Session timer
 function startSessionTimer(startTs) {
   stopSessionTimer();
   const update = () => {
@@ -116,25 +186,41 @@ function stopSessionTimer() {
   }
 }
 
-// Listen for live state updates from the service worker
-chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.type === "STATE_UPDATED" && msg.state) {
+// Listen for live state updates from the background script
+api.runtime.onMessage.addListener((msg) => {
+  if (msg && msg.type === "STATE_UPDATED" && msg.state) {
     renderState(msg.state);
   }
 });
 
 // Initialise popup
 async function init() {
+  // Detect and show browser
+  try {
+    const browserRes = await sendMessage({ type: "GET_BROWSER" });
+    if (browserRes.label) {
+      el.browserInfo.textContent = `Running on ${browserRes.label} · 11 countries available`;
+    } else {
+      el.browserInfo.textContent = "11 countries across 6 continents";
+    }
+  } catch (e) {
+    el.browserInfo.textContent = "11 countries across 6 continents";
+  }
+
   const countriesRes = await sendMessage({ type: "GET_COUNTRIES" });
   countries = countriesRes.countries || [];
+  continentOrder = countriesRes.continentOrder || [];
 
   const stateRes = await sendMessage({ type: "GET_STATE" });
-  renderState(stateRes.state || { enabled: false, countryCode: null });
+  renderState(stateRes.state || { enabled: false, countryCode: null, connectedAt: null });
 
   refreshIP();
 
   el.toggle.addEventListener("change", onToggle);
   el.refreshIP.addEventListener("click", refreshIP);
+  el.countrySearch.addEventListener("input", () => {
+    renderCountries(currentState.countryCode, el.countrySearch.value);
+  });
 }
 
 init();

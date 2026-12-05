@@ -17,6 +17,9 @@
       <span id="statusBadge" class="badge badge-off">OFFLINE</span>
     </header>
 
+    <!-- Browser badge -->
+    <div id="browserInfo" class="browser-info">Detecting browser…</div>
+
     <!-- Main status card -->
     <section class="status-card" id="statusCard">
       <div class="status-row">
@@ -40,9 +43,12 @@
       </div>
     </section>
 
-    <!-- Country selector -->
+    <!-- Country selector (grouped by continent) -->
     <section class="country-section">
-      <h2 class="section-title">Select Country</h2>
+      <div class="section-header">
+        <h2 class="section-title">Select Country</h2>
+        <input type="text" id="countrySearch" placeholder="Search…" class="search-input" />
+      </div>
       <div id="countryList" class="country-list">
         <!-- Populated by popup.js -->
       </div>
@@ -50,7 +56,7 @@
 
     <!-- Footer -->
     <footer class="footer">
-      <span>Phase 1 · Demo proxies</span>
+      <span>Phase 2 · 11 countries · 6 continents</span>
       <button id="refreshIP" class="link-btn">Refresh IP</button>
     </footer>
   </div>

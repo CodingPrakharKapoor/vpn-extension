@@ -1,8 +1,8 @@
 # 🛡️ Free VPN Switcher (Browser Extension)
 
-A free, open-source browser VPN/proxy switcher that lets you toggle a VPN on/off and select from multiple countries — across all major browsers (Chrome, Edge, Brave, Firefox).
+A free, open-source browser VPN/proxy switcher that lets you toggle a VPN on/off and select from **11 countries across 6 continents** — and now works on **every major browser**: Chrome, Edge, Brave, and Firefox.
 
-> **Status:** Phase 1 of 5 — core toggle + 3 demo countries on Chrome/Edge/Brave. See the [Phase Plan](#-phase-plan) below for what each phase adds.
+> **Status:** Phase 2 of 5 — 11 countries + cross-browser support. See the [Phase Plan](#-phase-plan) below for what each phase adds.
 
 ---
 
@@ -25,12 +25,12 @@ A browser extension **cannot** create a true device-wide VPN tunnel. It can only
 | Phase | Goal | Deliverable |
 |-------|------|-------------|
 | **1** ✅ | Core foundation: MV3 manifest, popup UI, toggle, 3 countries, Chrome support, README, git init | Working Chrome extension |
-| **2** | All **11 countries** (at least 1 from each of 6 continents) + Firefox/Edge/Brave cross-browser support | Universal extension |
+| **2** ✅ | All **11 countries** (at least 1 from each of 6 continents) + Firefox/Edge/Brave cross-browser support | Universal extension |
 | **3** | Beautiful UI redesign + live IP display + connection status indicator | Polished UI |
 | **4** | Ping test per country + live download speed test + per-country avg speed data | Speed features |
 | **5** | Settings persistence, error handling, auto-fetch working proxies, final docs | Release-ready |
 
-### Country roadmap (Phase 2 — 6 continents, 11 countries)
+### Country list (Phase 2 — 6 continents, 11 countries)
 
 | Continent | Country | City |
 |-----------|---------|------|
@@ -44,19 +44,19 @@ A browser extension **cannot** create a true device-wide VPN tunnel. It can only
 | Asia | 🇸🇬 Singapore | Singapore |
 | Africa | 🇿🇦 South Africa | Johannesburg |
 | Oceania | 🇦🇺 Australia | Sydney |
-| Antarctica | 🇦🇶 (via research-station relay) | — |
+| Antarctica | 🇦🇶 Antarctica | McMurdo (concept relay) |
 
 ---
 
-## 📦 What's in Phase 1
+## 📦 What's in Phase 2
 
 ```
 vpn-extension/
-├── manifest.json        # MV3 manifest (Chrome/Edge/Brave)
-├── background.js        # Service worker: proxy logic, storage, messaging
-├── popup.html           # Popup UI markup
-├── popup.css            # Popup styling
-├── popup.js             # Popup logic (toggle, country select, IP display)
+├── manifest.json        # MV3 manifest (Chrome/Edge/Brave + Firefox)
+├── background.js        # Cross-browser background: dual proxy API, 11 countries
+├── popup.html           # Popup UI with search + continent grouping
+├── popup.css            # Styling with scrollable country list
+├── popup.js             # Cross-browser popup logic
 ├── icons/
 │   ├── icon16.png
 │   ├── icon48.png
@@ -66,14 +66,17 @@ vpn-extension/
 └── .gitignore
 ```
 
-### Features working in Phase 1
+### Features working in Phase 2
 
-- ✅ On/off toggle switch
-- ✅ Country selector (US, Germany, India)
-- ✅ Live "Your IP" display (via ipify / ipinfo.io)
+- ✅ On/off toggle switch (animated)
+- ✅ **11 countries** across 6 continents, grouped by continent
+- ✅ **Live search** filter for countries (name/city/continent/code)
+- ✅ Live "Your IP" display (ipify + ipinfo + ipapi fallback chain)
 - ✅ Connection status badge (OFFLINE / CONNECTED)
 - ✅ Session timer (mm:ss since connect)
+- ✅ Browser detection badge (shows which browser you're on)
 - ✅ State persisted across browser restarts
+- ✅ **Cross-browser:** Chrome, Edge, Brave (via `chrome.proxy.settings`) + Firefox (via `browser.proxy.onRequest`)
 
 ---
 
@@ -81,47 +84,56 @@ vpn-extension/
 
 > These instructions are for your machine: `C:\Users\prakh\vpn-extension`
 
-### 1. Extract the zip
+### 1️⃣ Extract the zip
 
-1. Download `vpn-extension-phase1.zip`
-2. Move it to `C:\Users\prakh\Downloads\`
-3. In **PowerShell** or **Command Prompt**:
-   ```powershell
-   cd C:\Users\prakh\Downloads
-   Expand-Archive .\vpn-extension-phase1.zip -DestinationPath C:\Users\prakh\vpn-extension -Force
-   ```
-   (Or right-click the zip → **Extract All…** → `C:\Users\prakh\vpn-extension`)
+Move `vpn-extension-phase2.zip` to `C:\Users\prakh\Downloads\`, then in **PowerShell**:
 
-### 2. Load in Chrome / Edge / Brave
+```powershell
+Expand-Archive -Path "C:\Users\prakh\Downloads\vpn-extension-phase2.zip" -DestinationPath "C:\Users\prakh\vpn-extension" -Force
+```
 
-1. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`)
-2. Turn on **Developer mode** (top-right toggle)
+Or: right-click the zip → **Extract All…** → `C:\Users\prakh\vpn-extension` → Extract.
+
+### 2️⃣ Load in your browser
+
+#### Chrome / Edge / Brave (Chromium)
+1. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`)
+2. Toggle **Developer mode** ON (top-right)
 3. Click **Load unpacked**
-4. Select the folder `C:\Users\prakh\vpn-extension`
-5. The 🛡️ VPN Switcher icon appears in your toolbar — pin it for easy access
+4. Select folder: `C:\Users\prakh\vpn-extension`
+5. Pin the 🛡️ icon to your toolbar
 
-### 3. Use it
+#### Firefox
+1. Open `about:debugging#/runtime/this-firefox`
+2. Click **Load Temporary Add-on…**
+3. Select the file `C:\Users\prakh\vpn-extension\manifest.json`
+4. The 🛡️ icon appears in your toolbar
+
+> **Firefox note:** Temporary add-ons are removed when Firefox closes. For a permanent install you'd need to sign the add-on via [addons.mozilla.org](https://addons.mozilla.org/developers/) (Phase 5 covers this). For development, temporary load is fine.
+
+### 3️⃣ Use it
 
 - Click the icon → popup opens
-- Pick a country → VPN auto-connects
-- Toggle the switch to disconnect
+- Search or scroll to find a country → click to connect (auto-toggles VPN on)
+- Use the toggle switch to disconnect
 - Click **Refresh IP** to re-check your public IP
 
 ---
 
 ## 🔧 Setting up free servers (replace the demo proxies)
 
-The Phase 1 proxies are **public demo proxies** and may be slow or dead. For real use:
+The Phase 2 proxies are **public demo proxies** and may be slow or dead. For real use:
 
 1. **Sign up** for [Oracle Cloud Always Free](https://www.oracle.com/cloud/free/) (free forever, no credit card charge)
-2. **Create 2 VMs** in different regions (e.g. Mumbai + Tokyo)
+2. **Create 2-3 VMs** in different regions (e.g. Mumbai + Tokyo + Frankfurt)
 3. **Install a SOCKS5 proxy** on each:
    ```bash
    sudo apt update && sudo apt install -y dante-server
-   # Configure /etc/danted.conf (see Phase 5 docs for full template)
+   # Configure /etc/danted.conf (Phase 5 docs include a full template)
    ```
 4. **Edit `background.js`** — replace each country's `proxy.host` / `proxy.port` with your VM's IP and port
-5. **Reload the extension** in `chrome://extensions`
+   - For SOCKS5, change `scheme: "http"` to `scheme: "socks5"`
+5. **Reload the extension** in your browser's extension page
 
 ---
 
@@ -131,22 +143,32 @@ Your repo: `https://github.com/CodingPrakharKapoor/vpn-extension`
 
 ```powershell
 cd C:\Users\prakh\vpn-extension
-git init
 git add .
-git commit -m "Phase 1: core VPN toggle + 3 countries + Chrome support"
-git branch -M main
+git commit -m "Phase 2: 11 countries + Firefox/Edge/Brave cross-browser support"
+git push
+```
+
+(Your origin should already be connected from Phase 1. If not:
+```powershell
 git remote add origin https://github.com/CodingPrakharKapoor/vpn-extension.git
 git push -u origin main
 ```
+)
 
-For each later phase, repeat:
-```powershell
-cd C:\Users\prakh\vpn-extension
-# extract the new phase zip over the existing folder
-git add .
-git commit -m "Phase N: <description>"
-git push
-```
+---
+
+## 🔌 Cross-browser technical notes
+
+This extension uses **feature detection** to support both proxy APIs:
+
+| Browser | API used | Code path |
+|---------|----------|-----------|
+| Chrome / Edge / Brave | `chrome.proxy.settings.set({mode:"fixed_servers",...})` | `applyProxyChromium()` |
+| Firefox | `browser.proxy.onRequest` listener returning `[{type,host,port}]` | `applyProxyFirefox()` |
+
+The background script auto-detects which browser it's running in (`typeof browser !== "undefined"`) and routes accordingly. Storage and messaging are also normalized via a small shim (`api = browser || chrome`).
+
+The manifest includes both `background.service_worker` (Chromium) and `background.scripts` (Firefox), plus `browser_specific_settings.gecko` for the Firefox add-on ID.
 
 ---
 
@@ -156,8 +178,10 @@ git push
 |---------|-----|
 | "Your IP" shows old IP after connect | Click **Refresh IP** — public IP lookups can be cached |
 | Pages don't load when connected | Demo proxy is likely dead. Use your own server (see above) |
+| Firefox: "temporary add-on gone after restart" | Expected behavior — re-load via `about:debugging` or sign it (Phase 5) |
 | `chrome.proxy` errors in console | Some proxies require auth — Phase 5 adds auth support |
-| Extension doesn't load | Make sure you selected the folder *containing* `manifest.json`, not a parent folder |
+| Extension doesn't load | Make sure you selected the folder *containing* `manifest.json` |
+| Antarctica country doesn't connect | By design — it's `127.0.0.1:9999` (no real proxy). Replace with your own relay. |
 
 ---
 

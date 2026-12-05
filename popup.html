@@ -8,7 +8,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Gradient header -->
     <header class="header">
       <div class="logo">
         <span class="logo-icon">🛡️</span>
@@ -19,7 +18,6 @@
 
     <div id="browserInfo" class="browser-info">Detecting browser…</div>
 
-    <!-- Status card -->
     <section class="status-card" id="statusCard">
       <div class="status-row">
         <div class="status-label">Status</div>
@@ -33,7 +31,6 @@
         <div id="currentCountry" class="status-value">—</div>
       </div>
 
-      <!-- IP + geolocation block -->
       <div class="geo-block" id="geoBlock">
         <div class="status-row">
           <div class="status-label">Your IP</div>
@@ -47,7 +44,18 @@
         <div id="sessionTime" class="status-value">—</div>
       </div>
 
-      <!-- Connection health -->
+      <!-- Latency + Speed row -->
+      <div class="metrics-row">
+        <div class="metric">
+          <span class="metric-label">Latency</span>
+          <span id="latencyValue" class="metric-value">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Speed</span>
+          <span id="speedValue" class="metric-value">—</span>
+        </div>
+      </div>
+
       <div class="status-row conn-health">
         <div class="status-label">Connection</div>
         <div class="conn-health-value">
@@ -56,34 +64,32 @@
         </div>
       </div>
 
-      <!-- Active proxy server info -->
       <div class="proxy-info" id="proxyInfo">
         <span class="proxy-label">via</span>
         <span id="proxyServer" class="proxy-server">—</span>
       </div>
 
-      <!-- Action buttons -->
       <div class="action-row">
-        <button id="testBtn" class="action-btn secondary" disabled>
-          <span id="testBtnText">Test</span>
-        </button>
-        <button id="refreshBtn" class="action-btn primary" disabled>
-          <span id="refreshBtnText">Refresh Proxies</span>
-        </button>
+        <button id="testBtn" class="action-btn secondary" disabled>Test</button>
+        <button id="speedBtn" class="action-btn secondary" disabled>Speed</button>
+        <button id="refreshBtn" class="action-btn primary" disabled>Refresh</button>
       </div>
     </section>
 
-    <!-- Country selector -->
     <section class="country-section">
       <div class="section-header">
-        <h2 class="section-title">Select Country</h2>
+        <h2 class="section-title">Countries</h2>
+        <div class="sort-toggle">
+          <span class="sort-label">Sort:</span>
+          <button id="sortBtn" class="sort-btn" title="Toggle sort by avg latency">Default</button>
+        </div>
         <input type="text" id="countrySearch" placeholder="Search…" class="search-input" />
       </div>
       <div id="countryList" class="country-list"></div>
     </section>
 
     <footer class="footer">
-      <span>Phase 3 · Auto-fetching live proxies</span>
+      <span>Phase 4 · Cached proxies · Auto-recovery · Speed test</span>
     </footer>
   </div>
 

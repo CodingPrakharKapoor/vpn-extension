@@ -1,6 +1,5 @@
-// Free VPN Switcher - Popup Logic (Phase 3)
-// Cross-browser. Phase 3: shows geo (city/region/country/org), active proxy server,
-// and has Test Connection + Refresh Proxies buttons.
+// Free VPN Switcher - Popup Logic (Phase 4)
+// Cross-browser. Phase 4: latency/speed metrics, sort-by-speed, auto-recovery awareness.
 
 const api = typeof browser !== "undefined" ? browser : chrome;
 
@@ -18,11 +17,13 @@ const el = {
   connDot: document.getElementById("connDot"),
   connText: document.getElementById("connText"),
   testBtn: document.getElementById("testBtn"),
-  testBtnText: document.getElementById("testBtnText"),
   refreshBtn: document.getElementById("refreshBtn"),
-  refreshBtnText: document.getElementById("refreshBtnText"),
+  speedBtn: document.getElementById("speedBtn"),
   proxyServer: document.getElementById("proxyServer"),
-  proxyInfo: document.getElementById("proxyInfo")
+  proxyInfo: document.getElementById("proxyInfo"),
+  latencyValue: document.getElementById("latencyValue"),
+  speedValue: document.getElementById("speedValue"),
+  sortBtn: document.getElementById("sortBtn")
 };
 
 let countries = [];
@@ -30,9 +31,10 @@ let continentOrder = [];
 let currentState = {
   enabled: false, countryCode: null, connectedAt: null,
   connStatus: "off", lastLatencyMs: null,
-  activeProxy: null, geo: null
+  activeProxy: null, geo: null, lastSpeedKbps: null
 };
 let sessionInterval = null;
+let sortBySpeed = false;
 
 function sendMessage(msg) {
   return new Promise((resolve) => {
@@ -47,6 +49,21 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+// Latency tier: fast < 500ms, medium < 1500ms, slow otherwise
+function latencyTier(ms) {
+  if (ms == null) return "none";
+  if (ms < 500) return "fast";
+  if (ms < 1500) return "medium";
+  return "slow";
+}
+// Speed tier: fast > 200 KB/s, medium > 50 KB/s, slow otherwise
+function speedTier(kbps) {
+  if (kbps == null) return "none";
+  if (kbps > 200) return "fast";
+  if (kbps > 50) return "medium";
+  return "slow";
+}
+
 function groupByContinent(list) {
   const groups = {};
   list.forEach((c) => { (groups[c.continent] = groups[c.continent] || []).push(c); });
@@ -55,37 +72,56 @@ function groupByContinent(list) {
     .map((n) => ({ continent: n, countries: groups[n] }));
 }
 
-function renderCountries(activeCode, query = "") {
-  const q = query.trim().toLowerCase();
-  const filtered = q
-    ? countries.filter((c) =>
-        c.name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q) ||
-        c.continent.toLowerCase().includes(q) || c.code.toLowerCase().includes(q))
-    : countries;
+function getDisplayList() {
+  let list = countries.slice();
+  const q = (el.countrySearch.value || "").trim().toLowerCase();
+  if (q) {
+    list = list.filter((c) =>
+      c.name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q) ||
+      c.continent.toLowerCase().includes(q) || c.code.toLowerCase().includes(q));
+  }
+  if (sortBySpeed) {
+    // Sort by avg latency (nulls last). Fastest countries first.
+    list.sort((a, b) => {
+      if (a.avgLatencyMs == null && b.avgLatencyMs == null) return 0;
+      if (a.avgLatencyMs == null) return 1;
+      if (b.avgLatencyMs == null) return -1;
+      return a.avgLatencyMs - b.avgLatencyMs;
+    });
+    // When sorting by speed, flatten (no continent grouping)
+    return [{ continent: "Sorted by Speed", countries: list }];
+  }
+  return groupByContinent(list);
+}
 
+function renderCountries(activeCode) {
   el.countryList.innerHTML = "";
-  if (!filtered.length) {
+  const groups = getDisplayList();
+  if (!groups.length || !groups[0].countries.length) {
     el.countryList.innerHTML = '<div class="empty-state">No countries match your search.</div>';
     return;
   }
-
-  groupByContinent(filtered).forEach((group) => {
+  groups.forEach((group) => {
     const g = document.createElement("div");
     g.className = "continent-group";
     const h = document.createElement("div");
     h.className = "continent-header";
-    h.textContent = `${group.continent} (${group.countries.length})`;
+    h.textContent = sortBySpeed ? "Sorted by Speed (fastest first)" : `${group.continent} (${group.countries.length})`;
     g.appendChild(h);
     group.countries.forEach((c) => {
       const item = document.createElement("div");
       item.className = "country-item" + (c.code === activeCode ? " active" : "");
       item.dataset.code = c.code;
+      const latencyHtml = (c.avgLatencyMs != null)
+        ? `<span class="latency-badge ${latencyTier(c.avgLatencyMs)}">${c.avgLatencyMs}ms</span>`
+        : "";
       item.innerHTML = `
         <span class="country-flag">${c.flag}</span>
         <div class="country-info">
           <span class="country-name">${escapeHtml(c.name)}</span>
           <span class="country-meta">${escapeHtml(c.city)} · ${escapeHtml(c.continent)}</span>
         </div>
+        ${latencyHtml}
         <span class="country-check">✓</span>`;
       item.addEventListener("click", () => onCountryClick(c.code));
       g.appendChild(item);
@@ -101,7 +137,7 @@ function renderConnHealth(state) {
 
   let text = "Not connected";
   if (status === "off") text = "Not connected";
-  else if (status === "connecting") { text = "Fetching proxies…"; el.statusCard.classList.add("testing"); }
+  else if (status === "connecting") { text = "Recovering / fetching…"; el.statusCard.classList.add("testing"); }
   else if (status === "testing") { text = "Testing proxy…"; el.statusCard.classList.add("testing"); }
   else if (status === "connected") {
     text = state.lastLatencyMs != null ? `Connected · ${state.lastLatencyMs} ms` : "Connected";
@@ -112,14 +148,10 @@ function renderConnHealth(state) {
   }
   el.connText.textContent = text;
 
-  const canTest = state.enabled && status !== "testing" && status !== "connecting";
-  el.testBtn.disabled = !canTest;
-  el.testBtn.classList.toggle("testing", status === "testing" || status === "connecting");
-  el.testBtnText.textContent = (status === "testing" || status === "connecting") ? "Working…" : "Test";
-
-  const canRefresh = state.enabled && status !== "testing" && status !== "connecting";
-  el.refreshBtn.disabled = !canRefresh;
-  el.refreshBtnText.textContent = "Refresh Proxies";
+  const busy = status === "testing" || status === "connecting";
+  el.testBtn.disabled = !state.enabled || busy;
+  el.speedBtn.disabled = !state.enabled || !state.activeProxy || busy;
+  el.refreshBtn.disabled = !state.enabled || busy;
 }
 
 function renderProxyInfo(state) {
@@ -148,6 +180,27 @@ function renderGeo(state) {
   }
 }
 
+function renderMetrics(state) {
+  // Latency
+  if (state.lastLatencyMs != null) {
+    el.latencyValue.textContent = `${state.lastLatencyMs} ms`;
+    el.latencyValue.className = "metric-value " + latencyTier(state.lastLatencyMs);
+  } else {
+    el.latencyValue.textContent = "—";
+    el.latencyValue.className = "metric-value";
+  }
+  // Speed
+  if (state.lastSpeedKbps != null) {
+    el.speedValue.textContent = state.lastSpeedKbps >= 1024
+      ? `${(state.lastSpeedKbps / 1024).toFixed(1)} MB/s`
+      : `${state.lastSpeedKbps} KB/s`;
+    el.speedValue.className = "metric-value " + speedTier(state.lastSpeedKbps);
+  } else {
+    el.speedValue.textContent = "—";
+    el.speedValue.className = "metric-value";
+  }
+}
+
 function renderState(state) {
   currentState = state || currentState;
   el.toggle.checked = !!state.enabled;
@@ -165,10 +218,11 @@ function renderState(state) {
   const country = countries.find((c) => c.code === state.countryCode);
   el.currentCountry.textContent = country ? `${country.flag} ${country.name}` : "—";
 
-  renderCountries(state.countryCode, el.countrySearch ? el.countrySearch.value : "");
+  renderCountries(state.countryCode);
   renderConnHealth(state);
   renderProxyInfo(state);
   renderGeo(state);
+  renderMetrics(state);
 
   if (state.enabled && state.connectedAt) startSessionTimer(state.connectedAt);
   else { stopSessionTimer(); el.sessionTime.textContent = "—"; }
@@ -190,24 +244,42 @@ async function onCountryClick(code) {
 
 async function onTest() {
   el.testBtn.disabled = true;
-  el.testBtnText.textContent = "Working…";
-  const res = await sendMessage({ type: "TEST_CONNECTION" });
-  if (res.geo && res.geo.ip) {
-    // patch current state with geo for immediate UI feedback
-    currentState = { ...currentState, geo: res.geo, lastLatencyMs: res.latencyMs, connStatus: res.connStatus };
-    renderState(currentState);
-  }
+  el.testBtn.textContent = "Testing…";
+  await sendMessage({ type: "TEST_CONNECTION" });
+  el.testBtn.textContent = "Test";
+  const stateRes = await sendMessage({ type: "GET_STATE" });
+  if (stateRes.state) renderState(stateRes.state);
+  // Refresh country list so avg latency badges update
+  const c = await sendMessage({ type: "GET_COUNTRIES" });
+  countries = c.countries || countries;
+  renderCountries(currentState.countryCode);
+}
+
+async function onSpeed() {
+  el.speedBtn.disabled = true;
+  el.speedBtn.textContent = "Testing…";
+  el.speedValue.textContent = "…";
+  const res = await sendMessage({ type: "SPEED_TEST" });
+  el.speedBtn.textContent = "Speed";
   const stateRes = await sendMessage({ type: "GET_STATE" });
   if (stateRes.state) renderState(stateRes.state);
 }
 
 async function onRefresh() {
   el.refreshBtn.disabled = true;
-  el.refreshBtnText.textContent = "Refreshing…";
+  el.refreshBtn.textContent = "Refreshing…";
   el.statusCard.classList.add("loading");
   const res = await sendMessage({ type: "REFRESH_PROXIES" });
   el.statusCard.classList.remove("loading");
+  el.refreshBtn.textContent = "Refresh";
   if (res.state) renderState(res.state);
+}
+
+function onSortToggle() {
+  sortBySpeed = !sortBySpeed;
+  el.sortBtn.textContent = sortBySpeed ? "By Speed" : "Default";
+  el.sortBtn.classList.toggle("active", sortBySpeed);
+  renderCountries(currentState.countryCode);
 }
 
 function startSessionTimer(startTs) {
@@ -227,17 +299,24 @@ function stopSessionTimer() {
 
 api.runtime.onMessage.addListener((msg) => {
   if (!msg) return;
-  if (msg.type === "STATE_UPDATED" && msg.state) renderState(msg.state);
+  if (msg.type === "STATE_UPDATED" && msg.state) {
+    renderState(msg.state);
+    // Auto-recovery may have changed latencies; refresh country list lazily
+    sendMessage({ type: "GET_COUNTRIES" }).then((c) => {
+      countries = c.countries || countries;
+      renderCountries(currentState.countryCode);
+    });
+  }
 });
 
 async function init() {
   try {
     const b = await sendMessage({ type: "GET_BROWSER" });
     el.browserInfo.textContent = b.label
-      ? `Running on ${b.label} · 11 countries · auto-fetching live proxies`
-      : "11 countries · auto-fetching live proxies";
+      ? `Running on ${b.label} · 11 countries · cached proxies + auto-recovery`
+      : "11 countries · cached proxies + auto-recovery";
   } catch (e) {
-    el.browserInfo.textContent = "11 countries · auto-fetching live proxies";
+    el.browserInfo.textContent = "11 countries · cached proxies + auto-recovery";
   }
 
   const c = await sendMessage({ type: "GET_COUNTRIES" });
@@ -249,10 +328,10 @@ async function init() {
 
   el.toggle.addEventListener("change", onToggle);
   el.testBtn.addEventListener("click", onTest);
+  el.speedBtn.addEventListener("click", onSpeed);
   el.refreshBtn.addEventListener("click", onRefresh);
-  el.countrySearch.addEventListener("input", () => {
-    renderCountries(currentState.countryCode, el.countrySearch.value);
-  });
+  el.sortBtn.addEventListener("click", onSortToggle);
+  el.countrySearch.addEventListener("input", () => renderCountries(currentState.countryCode));
 }
 
 init();

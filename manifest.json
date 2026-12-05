@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Free VPN Switcher",
-  "version": "0.3.0",
-  "description": "Free browser VPN/proxy switcher with 11 countries across 6 continents. Phase 3: auto-fetches live free proxies + IP geolocation.",
+  "version": "0.4.0",
+  "description": "Free browser VPN/proxy switcher with 11 countries across 6 continents. Phase 4: cached working proxies, auto-recovery, speed tests.",
 
   "permissions": ["proxy", "storage", "alarms"],
   "host_permissions": [
@@ -10,7 +10,8 @@
     "https://api.ipify.org/*",
     "https://ipapi.co/*",
     "https://api.proxyscrape.com/*",
-    "https://proxylist.geonode.com/*"
+    "https://proxylist.geonode.com/*",
+    "https://speed.cloudflare.com/*"
   ],
 
   "action": {

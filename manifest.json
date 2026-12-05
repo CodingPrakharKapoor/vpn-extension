@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Free VPN Switcher",
-  "version": "0.2.0",
-  "description": "Free browser VPN/proxy switcher with 11 countries across 6 continents. Phase 2: cross-browser (Chrome/Edge/Brave/Firefox).",
+  "version": "0.2.1",
+  "description": "Free browser VPN/proxy switcher with 11 countries across 6 continents. Phase 2.1: connection testing + dead-proxy detection.",
 
   "permissions": ["proxy", "storage", "alarms"],
   "host_permissions": [

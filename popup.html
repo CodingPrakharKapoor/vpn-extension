@@ -17,7 +17,7 @@
       <span id="statusBadge" class="badge badge-off">OFFLINE</span>
     </header>
 
-    <!-- Browser badge -->
+    <!-- Browser info -->
     <div id="browserInfo" class="browser-info">Detecting browser…</div>
 
     <!-- Main status card -->
@@ -41,6 +41,20 @@
         <div class="status-label">Session</div>
         <div id="sessionTime" class="status-value">—</div>
       </div>
+
+      <!-- NEW: Connection health indicator -->
+      <div class="status-row conn-health" id="connHealthRow">
+        <div class="status-label">Connection</div>
+        <div id="connHealth" class="conn-health-value">
+          <span class="conn-dot" id="connDot"></span>
+          <span id="connText">Not connected</span>
+        </div>
+      </div>
+
+      <!-- NEW: Test Connection button -->
+      <button id="testBtn" class="test-btn" disabled>
+        <span id="testBtnText">Test Connection</span>
+      </button>
     </section>
 
     <!-- Country selector (grouped by continent) -->
@@ -56,7 +70,7 @@
 
     <!-- Footer -->
     <footer class="footer">
-      <span>Phase 2 · 11 countries · 6 continents</span>
+      <span>Phase 2.1 · 11 countries · 6 continents</span>
       <button id="refreshIP" class="link-btn">Refresh IP</button>
     </footer>
   </div>

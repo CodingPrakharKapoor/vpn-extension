@@ -8,19 +8,18 @@
 </head>
 <body>
   <div class="app">
-    <!-- Header -->
+    <!-- Gradient header -->
     <header class="header">
       <div class="logo">
         <span class="logo-icon">🛡️</span>
         <span class="logo-text">VPN Switcher</span>
       </div>
-      <span id="statusBadge" class="badge badge-off">OFFLINE</span>
+      <span id="statusBadge" class="badge badge-off">OFF</span>
     </header>
 
-    <!-- Browser info -->
     <div id="browserInfo" class="browser-info">Detecting browser…</div>
 
-    <!-- Main status card -->
+    <!-- Status card -->
     <section class="status-card" id="statusCard">
       <div class="status-row">
         <div class="status-label">Status</div>
@@ -30,48 +29,61 @@
         </label>
       </div>
       <div class="status-row">
-        <div class="status-label">Current Country</div>
+        <div class="status-label">Country</div>
         <div id="currentCountry" class="status-value">—</div>
       </div>
-      <div class="status-row">
-        <div class="status-label">Your IP</div>
-        <div id="currentIP" class="status-value">—</div>
+
+      <!-- IP + geolocation block -->
+      <div class="geo-block" id="geoBlock">
+        <div class="status-row">
+          <div class="status-label">Your IP</div>
+          <div id="currentIP" class="status-value">—</div>
+        </div>
+        <div id="geoDetail" class="geo-detail">—</div>
       </div>
+
       <div class="status-row">
         <div class="status-label">Session</div>
         <div id="sessionTime" class="status-value">—</div>
       </div>
 
-      <!-- NEW: Connection health indicator -->
-      <div class="status-row conn-health" id="connHealthRow">
+      <!-- Connection health -->
+      <div class="status-row conn-health">
         <div class="status-label">Connection</div>
-        <div id="connHealth" class="conn-health-value">
+        <div class="conn-health-value">
           <span class="conn-dot" id="connDot"></span>
           <span id="connText">Not connected</span>
         </div>
       </div>
 
-      <!-- NEW: Test Connection button -->
-      <button id="testBtn" class="test-btn" disabled>
-        <span id="testBtnText">Test Connection</span>
-      </button>
+      <!-- Active proxy server info -->
+      <div class="proxy-info" id="proxyInfo">
+        <span class="proxy-label">via</span>
+        <span id="proxyServer" class="proxy-server">—</span>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="action-row">
+        <button id="testBtn" class="action-btn secondary" disabled>
+          <span id="testBtnText">Test</span>
+        </button>
+        <button id="refreshBtn" class="action-btn primary" disabled>
+          <span id="refreshBtnText">Refresh Proxies</span>
+        </button>
+      </div>
     </section>
 
-    <!-- Country selector (grouped by continent) -->
+    <!-- Country selector -->
     <section class="country-section">
       <div class="section-header">
         <h2 class="section-title">Select Country</h2>
         <input type="text" id="countrySearch" placeholder="Search…" class="search-input" />
       </div>
-      <div id="countryList" class="country-list">
-        <!-- Populated by popup.js -->
-      </div>
+      <div id="countryList" class="country-list"></div>
     </section>
 
-    <!-- Footer -->
     <footer class="footer">
-      <span>Phase 2.1 · 11 countries · 6 continents</span>
-      <button id="refreshIP" class="link-btn">Refresh IP</button>
+      <span>Phase 3 · Auto-fetching live proxies</span>
     </footer>
   </div>
 
